@@ -28,6 +28,16 @@ To declare dependencies between expectations:
   Guarantees 99.9% over 30d window as measured by "M" with: {}
 ```
 
+To get alerted when an SLO burns through its error budget too fast, add an `Escalates to` line after `Guarantees` with one or more notification handles:
+
+```
+"<expectation_name>":
+  Guarantees 99.9% over 30d window as measured by "M" with: {}
+  Escalates to "@slack-payments-oncall", "@pagerduty-payments"
+```
+
+This generates Datadog's recommended fast and slow burn rate alerts for the SLO's window. It requires a measured expectation (available from Caffeine 6.4.0).
+
 **File Location:**
 
 Expectation files follow a meaningful path structure:
