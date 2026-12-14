@@ -28,7 +28,7 @@ To declare dependencies between expectations:
   Guarantees 99.9% over 30d window as measured by "M" with: {}
 ```
 
-To get alerted when an SLO burns through its error budget too fast, add an `Escalates to` line after `Guarantees` with one or more notification handles:
+To get alerted, add `Escalates` lines after `Guarantees`. A bare `Escalates to` routes every alert to one or more notification handles:
 
 ```
 "<expectation_name>":
@@ -36,7 +36,32 @@ To get alerted when an SLO burns through its error budget too fast, add an `Esca
   Escalates to "@slack-payments-oncall", "@pagerduty-payments"
 ```
 
-This generates Datadog's recommended fast and slow burn rate alerts for the SLO's window. It requires a measured expectation (available from Caffeine 6.4.0).
+This generates two kinds of alerts:
+- **burn**: Datadog's recommended fast and slow burn rate alerts for the SLO's window, which fire when the error budget is being spent too quickly.
+- **silence**: a no-data alert that fires after 60 minutes without data, so a renamed metric or dropped tag can't leave the SLO silently green.
+
+Name a kind to route it on its own line, and add a `when` condition to set your own threshold:
+
+```
+"<expectation_name>":
+  Guarantees 99.9% over 30d window as measured by "M" with: {}
+  Escalates burn when above 14.4x for 1h to "@pagerduty-payments"
+  Escalates burn when above 3x for 24h to "@slack-payments-oncall"
+  Escalates silence when longer than 30m to "@slack-payments-oncall"
+  Escalates silence when longer than 4h to "@pagerduty-payments"
+```
+
+- `Escalates burn to ...` and `Escalates silence to ...` use the defaults above.
+- A kind that no line routes generates no alert.
+- Expectations whose data comes from the same query get one shared no-data alert per silence duration, notifying all their handles.
+
+The compiler checks that the thresholds make sense:
+- A burn rate must be above 1x and within Datadog's limit for the SLO target.
+- A burn window must be a whole number of hours from 1h to 48h.
+- An alert can't wait for more than the whole error budget to be spent: the rate times the window must not exceed the SLO window.
+- A silence duration must be at least 10 minutes.
+
+Escalation requires a measured expectation. `Escalates to` is available from Caffeine 6.4.0; alert kinds and `when` conditions from 7.0.0.
 
 **File Location:**
 
